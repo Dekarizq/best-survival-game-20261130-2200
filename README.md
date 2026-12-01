@@ -50,9 +50,9 @@ day 3 to win.
 - `game/src/main.js` — boot + fixed-step game loop.
 
 Screenshots are real renders of this game's code in desktop Chrome
-(`?shot=...&seed=1`): `1-day.jpg` daytime gathering, `2-build.jpg`
-campfire + shelter built, `3-night.jpg` night wolves at the fire,
-`4-dawn.jpg` dawn of day 3.
+(`?shot=...&seed=1`): `1-day.png` daytime gathering, `2-build.png`
+campfire + shelter built, `3-night.png` night wolves at the fire,
+`4-dawn.png` dawn of day 3.
 
 ---
 
