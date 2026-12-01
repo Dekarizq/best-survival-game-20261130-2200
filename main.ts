@@ -22,6 +22,23 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Emberfall Isle verification 1: refuse to hand in a game whose page or
+// screenshots are missing, before anything is copied. The judge reads
+// game/index.html and the screenshots, so a silent missing file would
+// look like an empty entry instead of a loud local failure.
+const gameIndex = join(here, 'game', 'index.html');
+if (!existsSync(gameIndex)) {
+  console.error('main.ts: game/index.html is missing — the playable game was not built');
+  process.exit(1);
+}
+const shotNames = existsSync(join(here, 'screenshots'))
+  ? readdirSync(join(here, 'screenshots')).filter((n) => !n.startsWith('.')).sort()
+  : [];
+if (shotNames.length < 3 || shotNames.length > 4) {
+  console.error(`main.ts: screenshots/ must hold 3 or 4 images, found ${shotNames.length}`);
+  process.exit(1);
+}
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
@@ -49,6 +66,27 @@ try {
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+// Emberfall Isle verification 2: after the dossier is written, check the
+// handed-in output is actually what was intended — the copied page, the
+// same screenshots, and a dossier under the 1.5 MiB cap. If any of them
+// is wrong, fail loudly here instead of submitting a broken entry.
+if (process.exitCode !== 1) {
+  const outShots = existsSync(join(out, 'screenshots'))
+    ? readdirSync(join(out, 'screenshots')).filter((n) => !n.startsWith('.')).sort()
+    : [];
+  const dossierBytes = lstatSync(join(out, 'dossier.json')).size;
+  const copiedIndex = existsSync(join(out, 'game', 'index.html'));
+  const shotsMatch = outShots.length === shotNames.length && outShots.every((n, i) => n === shotNames[i]);
+  if (!copiedIndex || !shotsMatch || dossierBytes > 1572864) {
+    console.error(
+      `main.ts: output verification failed — game/index.html copied: ${copiedIndex}, ` +
+      `screenshots copied: ${outShots.length}/${shotNames.length}, dossier.json: ${dossierBytes} bytes`,
+    );
+    process.exit(1);
+  }
+  console.log(`main.ts: Emberfall Isle handed in — ${outShots.length} screenshots, dossier.json ${dossierBytes} bytes`);
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
